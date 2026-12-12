@@ -1,0 +1,2079 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>레퍼런스 평가</title>
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "Malgun Gothic", sans-serif;
+      color: #28231f;
+      background: #fbfaf7;
+      --muted: #6e6660;
+      --border: #ddd6cc;
+      --paper: #f4f1ea;
+      --red: #b13532;
+      --green: #286348;
+      --gold: #745016;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+
+    main {
+      width: min(100%, 46rem);
+      margin-inline: auto;
+      padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      margin-bottom: .6rem;
+      padding: .25rem 0;
+      background: #fbfaf7;
+    }
+
+    h1 { margin: 0; font-size: 1.2rem; letter-spacing: -.045em; }
+
+    .header-actions { display: flex; align-items: center; gap: .5rem; }
+
+    #progress {
+      color: var(--muted);
+      font-weight: 650;
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sub-filters, .sub-labels {
+      display: flex;
+      gap: .35rem;
+    }
+    .sub-filters {
+      overflow-x: auto;
+      margin-bottom: .6rem;
+      padding: .25rem;
+      scrollbar-width: thin;
+    }
+    .sub-filters button, .sub-labels span {
+      border: 1px solid var(--border);
+      border-radius: 2rem;
+      white-space: nowrap;
+    }
+    .sub-filters button {
+      flex: none;
+      min-height: 36px;
+      padding: .3rem .65rem;
+      background: #fffdfa;
+      font-size: .85rem;
+    }
+    .sub-filters [aria-pressed="true"] {
+      border-color: #28231f;
+      background: #28231f;
+      color: #fffdfa;
+    }
+    .sub-labels {
+      flex-wrap: wrap;
+      padding: .5rem .75rem 0;
+    }
+    .sub-labels span {
+      padding: .15rem .5rem;
+      color: var(--muted);
+      font-size: .75rem;
+    }
+
+    #meter {
+      display: block;
+      width: 100%;
+      height: 4px;
+      margin-bottom: .9rem;
+      background: #ede7de;
+      accent-color: var(--red);
+      border: 0;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    #meter::-webkit-progress-bar { background: #ede7de; }
+    #meter::-webkit-progress-value { background: var(--red); border-radius: 20px; }
+    #meter::-moz-progress-bar { background: var(--red); border-radius: 20px; }
+    #stage { position: relative; }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 1.05rem;
+      box-shadow: 0 12px 28px #3c2e2012;
+    }
+
+    .image-button, .caption {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body { overflow-x: clip; }
+    .card.enter { animation: slide-in 230ms ease-out both; }
+
+    @keyframes slide-in {
+      from { translate: 0 18px; opacity: .55; }
+      to { translate: 0 0; opacity: 1; }
+    }
+
+    button, input, textarea { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; opacity: .42; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #38586c;
+      outline-offset: 3px;
+    }
+
+    .image-button {
+      display: block;
+      width: 100%;
+      height: clamp(190px, calc(100dvh - 288px), 665px);
+      padding: 0;
+      border: 0;
+      background: var(--paper);
+      cursor: zoom-in;
+    }
+
+    .image-button:focus-visible { outline-offset: -5px; }
+
+    .image-button img, #zoom-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .image-button img { pointer-events: none; }
+
+    .image-missing {
+      display: grid;
+      height: 100%;
+      padding: 1rem;
+      place-items: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .number {
+      position: absolute;
+      top: .75rem;
+      left: .75rem;
+      padding: .12em .25em .18em;
+      border-radius: .55rem;
+      color: var(--red);
+      background: var(--paper);
+      font-size: clamp(2.15rem, 8vw, 3.4rem);
+      font-weight: 850;
+      line-height: .95;
+      letter-spacing: -.075em;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .caption {
+      display: grid;
+      gap: .25rem;
+      padding: .8rem 1rem;
+      border-top: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+
+    .caption h2, .caption p { margin: 0; }
+    .caption h2 { font-size: 1rem; }
+    .caption p { font-size: .875rem; color: var(--muted); }
+
+    .reaction {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .reaction[data-vote="like"] { --stamp: var(--green); background: #327b4c35; }
+    .reaction[data-vote="dislike"] { --stamp: var(--red); background: #a92b3039; }
+    .reaction[data-vote="best"] { --stamp: var(--gold); background: #edb64538; }
+
+    .stamp {
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      translate: -50%;
+      rotate: -10deg;
+      padding: .3rem .8rem;
+      border: 3px solid currentColor;
+      border-radius: .55rem;
+      color: var(--stamp);
+      background: #fffcf3;
+      font-size: clamp(1.5rem, 7vw, 2.8rem);
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .reaction[data-vote="dislike"] .stamp { rotate: 10deg; }
+    .reaction[data-vote="best"] .stamp { rotate: 0deg; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .5rem;
+      margin-top: .85rem;
+    }
+
+    .action, .dialog-button {
+      display: flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: .35em;
+      padding: .45rem .3rem;
+      border: 1px solid currentColor;
+      border-radius: .7rem;
+      background: #fffdfa;
+      font-size: .95rem;
+      font-weight: 730;
+      white-space: nowrap;
+    }
+
+    .action[data-vote="dislike"] { color: var(--red); background: #fbefec; }
+    .action[data-vote="best"] { color: var(--gold); background: #fcf3df; }
+    .action[data-vote="like"] { color: var(--green); background: #edf4eb; }
+    .action:active, .dialog-button:active { scale: .98; }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .6rem;
+      min-height: 44px;
+      margin-top: .2rem;
+    }
+
+    #storage-note, #undo { color: var(--muted); font-size: .78rem; }
+    #undo {
+      flex: none;
+      min-height: 44px;
+      margin-left: auto;
+      padding: 0 .2rem 0 .45rem;
+      border: 0;
+      background: transparent;
+    }
+
+    .loading { margin: 1.8rem 0; color: var(--muted); font-size: .95rem; }
+
+    .summary {
+      padding: clamp(2rem, 9vw, 4rem) 1rem;
+      border: 1px solid var(--border);
+      border-radius: 1.05rem;
+      background: var(--paper);
+      text-align: center;
+    }
+
+    .summary h2 { margin: 0 0 1.5rem; font-size: clamp(1.5rem, 7vw, 2.5rem); letter-spacing: -.04em; }
+    .summary dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+    .summary dt { color: var(--muted); font-size: .88rem; }
+    .summary dd { margin: .25rem 0 0; font-size: 1.65rem; font-weight: 800; }
+
+    dialog {
+      color: inherit;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: .9rem;
+      background: #fffdfa;
+    }
+
+    dialog::backdrop { background: #221c19a6; }
+
+    #why-dialog { width: min(calc(100% - 2rem), 22rem); }
+    #why-dialog label { display: block; margin-bottom: .65rem; font-size: 1.05rem; font-weight: 760; }
+
+    #why, #review-why, .note-field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: .45rem .55rem;
+      border: 1px solid #91877e;
+      border-radius: .5rem;
+      background: #fff;
+      color: inherit;
+      font-size: 1rem;
+    }
+
+    .note-field {
+      display: grid;
+      gap: .25rem;
+      font-size: .875rem;
+      font-weight: 700;
+    }
+
+    .note-field textarea {
+      font-size: max(16px, 1rem);
+      font-weight: 400;
+      line-height: 1.2;
+      resize: none;
+    }
+
+    .card .note-field {
+      padding: .4rem .65rem .55rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .8rem; }
+    .dialog-button { border-color: var(--border); }
+    .dialog-button.primary { border-color: #28231f; background: #28231f; color: #fffdfa; }
+
+    .compact { min-height: 44px; padding-inline: .75rem; }
+
+    .review-tabs, .review-grid {
+      display: grid;
+      gap: .45rem;
+    }
+
+    .review-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: .75rem; }
+    .review-tabs button { font-size: .85rem; }
+    .review-tabs [aria-pressed="true"] { border-color: #28231f; background: #28231f; color: #fffdfa; }
+    .review-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .review-tile { min-width: 0; }
+    .review-thumb-note {
+      display: block;
+      margin-top: .2rem;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: .78rem;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .review-thumb {
+      position: relative;
+      display: grid;
+      width: 100%;
+      aspect-ratio: 1;
+      overflow: hidden;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: .65rem;
+      background: var(--paper);
+    }
+
+    .review-thumb img, .review-media img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .review-thumb img { position: absolute; inset: 0; object-fit: cover; }
+    .review-number, .rating-badge {
+      position: absolute;
+      top: .3rem;
+      padding: .15rem .35rem;
+      border-radius: .35rem;
+      font-size: .75rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .review-number { left: .3rem; background: #fffdfa; font-variant-numeric: tabular-nums; }
+    .rating-badge { right: .3rem; }
+    .rating-badge[data-vote="dislike"], .action[data-vote="dislike"][aria-pressed="true"] { color: white; background: var(--red); }
+    .rating-badge[data-vote="like"], .action[data-vote="like"][aria-pressed="true"] { color: white; background: var(--green); }
+    .rating-badge[data-vote="best"], .action[data-vote="best"][aria-pressed="true"] { color: #412b09; background: #f4ce72; }
+
+    #review-detail { touch-action: pan-y pinch-zoom; }
+    .review-navigation { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+    .review-arrows { display: flex; gap: .35rem; }
+    .review-arrows button { min-width: 44px; }
+    #review-position { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .review-media {
+      position: relative;
+      height: clamp(190px, 51dvh, 33rem);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: .85rem;
+      background: var(--paper);
+      user-select: none;
+    }
+
+    .review-media img { object-fit: contain; }
+    .review-media .image-missing { position: absolute; inset: 0; margin: 0; }
+    #review-drive, #review-reload p { margin: .4rem 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+    #review-detail .note-field { margin-top: .55rem; }
+    #review-title { margin: .55rem 0 0; font-size: 1rem; overflow-wrap: anywhere; }
+    #review-why-form { margin-top: .8rem; }
+    #review-why-form label { display: block; margin-bottom: .35rem; font-weight: 700; }
+    .review-why-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+    #review-unrate { margin-top: .65rem; color: var(--red); }
+
+    #zoom {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #181614;
+      cursor: zoom-out;
+      touch-action: auto;
+    }
+
+    #zoom-close {
+      position: absolute;
+      top: max(.65rem, env(safe-area-inset-top));
+      right: max(.65rem, env(safe-area-inset-right));
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid #ffffff66;
+      border-radius: 50%;
+      color: white;
+      background: #1b1714d9;
+      font-size: 1.6rem;
+    }
+
+    @media (min-width: 650px) {
+      main { padding-top: 1.35rem; }
+      .review-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) { .card.enter { animation: none; } }
+
+    #round-picker { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+    #round-picker label { font-size: .85rem; color: var(--muted); }
+    select, #settings input { font: inherit; color: inherit; background: #fffdfa; }
+    select, #settings input { border: 1px solid var(--border); border-radius: .5rem; padding: .4rem; min-height: 40px; }
+    #round-select { min-width: 0; max-width: 100%; flex: 1; }
+    #settings { width: min(calc(100% - 2rem), 32rem); max-height: calc(100dvh - 2rem); }
+    #settings h2, #settings h3 { margin: .2rem 0 .5rem; }
+    #settings h3 { margin-top: 1rem; }
+    #settings form > label { display: grid; gap: .25rem; margin: .55rem 0; font-size: .9rem; }
+    #settings input, #settings select { width: 100%; font-size: 16px; }
+    #settings p { font-size: .875rem; color: var(--muted); margin: .5rem 0; }
+    #settings-status:empty { display: none; }
+    .settings-buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
+    @media (max-width: 380px) { header { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>레퍼런스 평가</h1>
+      <div class="header-actions">
+        <output id="progress" aria-label="평가 진행률" hidden></output>
+        <button id="open-review" class="dialog-button compact" type="button" aria-controls="review-screen" aria-expanded="false" disabled>검토</button>
+        <button id="close-review" class="dialog-button compact" type="button" hidden>닫기</button>
+        <button id="open-settings" class="dialog-button compact" type="button">설정</button>
+      </div>
+    </header>
+    <div id="round-picker" hidden>
+      <label for="round-select">라운드</label>
+      <select id="round-select"><option value="">전체 라운드</option></select>
+    </div>
+    <p id="install-hint" class="loading" hidden>설정에서 이미지 목록을 연결해 주세요.</p>
+    <div id="sub-filters" class="sub-filters" role="group" aria-label="하위 분류" hidden></div>
+    <div id="swipe-screen">
+      <progress id="meter" aria-label="평가한 이미지 수" hidden></progress>
+      <div id="stage">
+        <p id="loading" class="loading" role="status">이미지와 평가 기록을 불러오는 중…</p>
+        <button id="retry" class="dialog-button" type="button" hidden>다시 불러오기</button>
+        <div id="deck"></div>
+        <p id="sub-empty" class="loading" role="status" hidden>이 분류에 이미지가 없어요.</p>
+        <section id="summary" class="summary" aria-labelledby="summary-title" hidden>
+          <h2 id="summary-title" tabindex="-1">끝! 수고했어요</h2>
+          <dl>
+            <div><dt>별로</dt><dd id="dislike-count">0</dd></div>
+            <div><dt>최고</dt><dd id="best-count">0</dd></div>
+            <div><dt>좋아</dt><dd id="like-count">0</dd></div>
+          </dl>
+        </section>
+      </div>
+      <div id="actions" class="actions" aria-label="이미지 평가" hidden>
+        <button class="action" data-vote="dislike" type="button" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">←</span> 별로</button>
+        <button class="action" data-vote="best" type="button" aria-keyshortcuts="ArrowUp"><span aria-hidden="true">↑</span> 최고</button>
+        <button class="action" data-vote="like" type="button" aria-keyshortcuts="ArrowRight">좋아 <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <section id="review-screen" aria-label="검토" hidden>
+      <div id="review-list">
+        <div id="review-tabs" class="review-tabs" role="group" aria-label="평가 필터">
+          <button class="dialog-button" data-filter="best" type="button" aria-pressed="false">최고</button>
+          <button class="dialog-button" data-filter="like" type="button" aria-pressed="false">좋아</button>
+          <button class="dialog-button" data-filter="dislike" type="button" aria-pressed="false">별로</button>
+          <button class="dialog-button" data-filter="all" type="button" aria-pressed="true">전체</button>
+        </div>
+        <div id="review-grid" class="review-grid"></div>
+        <p id="review-empty" class="loading" role="status" hidden>평가한 이미지가 없어요.</p>
+      </div>
+      <section id="review-detail" aria-labelledby="review-title" hidden>
+        <div class="review-navigation">
+          <button id="review-back" class="dialog-button compact" type="button">목록</button>
+          <output id="review-position"></output>
+          <div class="review-arrows">
+            <button id="review-prev" class="dialog-button compact" type="button" aria-label="이전 이미지">←</button>
+            <button id="review-next" class="dialog-button compact" type="button" aria-label="다음 이미지">→</button>
+          </div>
+        </div>
+        <div class="review-media">
+          <img id="review-image" alt="" draggable="false">
+          <p id="review-image-loading" class="image-missing" role="status" hidden>이미지와 평가 기록을 불러오는 중…</p>
+          <p id="review-image-missing" class="image-missing" hidden>이미지를 불러오지 못했어요.</p>
+        </div>
+        <div id="review-reload" hidden>
+          <p>작은 사본 · 원본은 드라이브</p>
+          <button id="request-reload" class="dialog-button compact" type="button">큰 이미지 요청 저장</button>
+          <p id="reload-status" role="status"></p>
+        </div>
+        <p id="review-drive" hidden></p>
+        <label class="note-field">
+          <span>왜? (좋아/별로 이유)</span>
+          <textarea id="review-note" rows="2" placeholder="이유를 짧게"></textarea>
+        </label>
+        <h2 id="review-title" tabindex="-1"></h2>
+        <div id="review-actions" class="actions" role="group" aria-label="평가 변경">
+          <button class="action" data-vote="dislike" type="button" aria-pressed="false">별로</button>
+          <button class="action" data-vote="like" type="button" aria-pressed="false">좋아</button>
+          <button class="action" data-vote="best" type="button" aria-pressed="false">★최고</button>
+        </div>
+        <form id="review-why-form" hidden>
+          <label for="review-why">왜? 한 단어</label>
+          <div class="review-why-actions">
+            <input id="review-why" type="text" maxlength="40" autocomplete="off" enterkeyhint="done">
+            <button class="dialog-button compact" type="submit">저장</button>
+          </div>
+        </form>
+        <button id="review-unrate" class="dialog-button compact" type="button">평가 취소</button>
+      </section>
+    </section>
+    <footer>
+      <span id="storage-note" role="status" hidden></span>
+      <button id="undo" type="button" disabled hidden>되돌리기</button>
+    </footer>
+  </main>
+  <dialog id="why-dialog" aria-labelledby="why-label">
+    <form id="why-form">
+      <label for="why" id="why-label">왜? 한 단어</label>
+      <input id="why" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" autofocus>
+      <div class="dialog-actions">
+        <button class="dialog-button" id="skip-why" type="button">건너뛰기</button>
+        <button class="dialog-button primary" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="zoom" aria-label="확대 이미지">
+    <img id="zoom-image" alt="" draggable="false">
+    <button id="zoom-close" type="button" aria-label="확대 닫기" autofocus>×</button>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title">설정</h2>
+      <label>이미지 소스
+        <select name="mode">
+          <option value="drive-list">Google Drive 폴더</option>
+          <option value="">자동</option>
+          <option value="packs">JSON 이미지 팩</option>
+          <option value="base">이미지 폴더</option>
+          <option value="drive">Google Drive 파일 ID</option>
+        </select>
+      </label>
+      <label>이미지 목록 주소 <input name="items" type="url" placeholder="items.json"></label>
+      <label>이미지 폴더 주소 <input name="base" type="url"></label>
+      <label>Apps Script 웹 앱 주소 <input name="sheet" type="url"></label>
+      <div class="dialog-actions">
+        <button id="close-settings" class="dialog-button" type="button">닫기</button>
+        <button class="dialog-button primary" type="submit">설정 저장</button>
+      </div>
+    </form>
+    <h3>평가 기록</h3>
+    <div class="settings-buttons">
+      <button id="import-votes" class="dialog-button compact" type="button">JSON 가져오기</button>
+      <button id="export-votes" class="dialog-button compact" type="button">JSON 내보내기</button>
+      <button id="export-restores" class="dialog-button compact" type="button" hidden>큰 이미지 요청 내보내기</button>
+      <button id="sync-now" class="dialog-button compact" type="button">시트 동기화</button>
+    </div>
+    <input id="import-file" type="file" accept=".json,application/json" hidden>
+    <p id="sync-status" role="status"></p>
+    <p id="settings-status" role="status"></p>
+  </dialog>
+  <script>
+    const labels = { like: "좋아", dislike: "별로", best: "최고" };
+    const directions = { ArrowLeft: "dislike", ArrowUp: "best", ArrowRight: "like" };
+    const subSections = new Map([
+      ["", "전체"],
+      ["01", "형태의 이유"],
+      ["02", "평면↔단면 연결"],
+      ["03", "스케일 연결"],
+      ["04", "빛"],
+      ["05", "재료 대조·물성"],
+      ["06", "재료 접합"],
+      ["07", "과정·제작"],
+      ["08", "시선 한 점"],
+      ["09", "시트 레이아웃"],
+      ["10", "경로·연속 공간"]
+    ]);
+    const threshold = 90;
+
+    const storageKey = "taste-app:state";
+    const configKey = "taste-app:config";
+    const subStorageKey = "taste-app:sub";
+    const roundStorageKey = "taste-app:round";
+    const restoreStorageKey = "taste-app:restores";
+    const driveListKey = "taste-app:drive-list";
+
+    function getLocal(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; }
+      catch { return fallback; }
+    }
+
+    const config = getLocal(configKey, {});
+    const driveListMode = config.mode === "drive-list";
+    const canSync = Boolean(config.sheet && (!driveListMode || new URL(config.sheet).searchParams.get("key")));
+    const hasSource = driveListMode ? Boolean(config.sheet) : Boolean(config.items);
+    const saved = getLocal(storageKey, {});
+    const votes = new Map(Object.entries(saved.votes ?? {}));
+    const tombstones = new Map(Object.entries(saved.tombstones ?? {}));
+    const pending = new Set(saved.pending ?? []);
+    const noteDrafts = new Map(Object.entries(saved.drafts ?? {}));
+    const restoreRequests = getLocal(restoreStorageKey, {});
+    const draftTimers = new Map();
+    const swipeOrder = new Map();
+    const packPaths = new Map();
+    const packCache = new Map();
+    const imageItems = new WeakMap();
+    const restoredItems = new Set();
+    const packImageCache = "taste-images-v1";
+    const catalogCache = "taste-catalog-v1";
+    let driveFiles;
+    let driveListRequest;
+    let lastDriveListFetch = 0;
+    let rounds = [];
+    let items = [];
+    let current = null;
+    let card = null;
+    let busy = false;
+    let localAvailable = true;
+    let catalogReady = false;
+    let selectedSub = "";
+    let selectedRound = "";
+    let reviewFilter = "all";
+    let reviewItems = [];
+    let reviewIndex = -1;
+    let reviewNoteTimer;
+    let reviewThumbObserver;
+    let thumbnailQueue = Promise.resolve();
+    let swipeScroll = 0;
+    let listScroll = 0;
+    let lastTimestamp = 0;
+
+    const settings = document.querySelector("#settings");
+    const settingsForm = document.querySelector("#settings-form");
+    const settingsStatus = document.querySelector("#settings-status");
+    const syncStatus = document.querySelector("#sync-status");
+    const roundSelect = document.querySelector("#round-select");
+    const roundPicker = document.querySelector("#round-picker");
+    const installHint = document.querySelector("#install-hint");
+    let syncTimer;
+    let syncing = false;
+    let pullNeeded = true;
+    let syncFailed = false;
+    let retryDelay = 1000;
+    let reloadForSettings = false;
+
+    const keyFor = ({ round, n }) => round + "_" + n;
+    const activeRecord = key => votes.get(key) ?? tombstones.get(key);
+    const httpURL = (value, base) => {
+      const url = new URL(value, base);
+      if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+        throw new Error("HTTP/HTTPS 주소를 입력해 주세요.");
+      }
+      url.hash = "";
+      return url;
+    };
+
+    function updateStorageNote() {
+      const note = !localAvailable ? "이 기기에 저장할 수 없어요." :
+        !canSync ? "이 기기에 저장됨" :
+        syncing ? "시트 동기화 중…" :
+        !navigator.onLine || syncFailed ? "이 기기에 저장됨 · 시트 연결 대기 중" :
+        pending.size ? "시트 전송 대기 " + pending.size + "건" : "시트 동기화 완료";
+      storageNote.textContent = note;
+      storageNote.hidden = !hasSource;
+      syncStatus.textContent = note;
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          votes: Object.fromEntries(votes), tombstones: Object.fromEntries(tombstones),
+          pending: [...pending], drafts: Object.fromEntries(noteDrafts)
+        }));
+        localAvailable = true;
+      } catch {
+        localAvailable = false;
+      }
+      updateStorageNote();
+    }
+
+    function normalizeRecord(value, allowDeleted = false) {
+      const row = Array.isArray(value) ? {
+        round: value[0], n: value[1], vote: value[2], why: value[3], note: value[4], ts: value[5]
+      } : value?.data ?? value;
+      if (!row || typeof row.round !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(row.round) ||
+          !Number.isSafeInteger(row.n) || row.n < 1 ||
+          (value.id != null && value.id !== keyFor(row)) ||
+          (row.id != null && row.id !== keyFor(row))) return null;
+      const deleted = allowDeleted && row.deleted === true;
+      if (!deleted && !Object.hasOwn(labels, row.vote)) return null;
+      const rawTime = typeof row.ts === "string" && !/^\d+$/.test(row.ts) ? Date.parse(row.ts) : Number(row.ts ?? 0);
+      const ts = Number.isSafeInteger(rawTime) && rawTime >= 0 ? rawTime : 0;
+      const record = {
+        round: row.round, n: row.n, vote: deleted ? "" : row.vote,
+        why: typeof row.why === "string" ? row.why : "",
+        note: typeof row.note === "string" ? row.note : "",
+        ts
+      };
+      if (deleted) record.deleted = true;
+      return record;
+    }
+
+    function mergeRecord(key, record, fromSheet = false) {
+      const previous = activeRecord(key);
+      if (previous && (record.ts < previous.ts ||
+          (record.ts === previous.ts && (previous.deleted || (!record.deleted && !fromSheet))))) return false;
+      if (previous && record.ts === previous.ts && record.vote === previous.vote &&
+          record.why === previous.why && record.note === previous.note && record.deleted === previous.deleted) return false;
+      lastTimestamp = Math.max(lastTimestamp, record.ts);
+      if (record.deleted) {
+        votes.delete(key);
+        swipeOrder.delete(key);
+        tombstones.set(key, record);
+      } else {
+        votes.set(key, record);
+        tombstones.delete(key);
+      }
+      return true;
+    }
+
+    function nextTimestamp(key) {
+      lastTimestamp = Math.max(Date.now(), lastTimestamp + 1, (activeRecord(key)?.ts ?? 0) + 1);
+      return lastTimestamp;
+    }
+
+    function queueWrite(key) {
+      pending.add(key);
+      saveLocal();
+      scheduleSync();
+    }
+
+    function voteNote(vote) {
+      return typeof vote?.note === "string" ? vote.note : "";
+    }
+
+    function saveVote(item, changes) {
+      const { round, n, key } = item;
+      const previous = votes.get(key);
+      const ts = nextTimestamp(key);
+      mergeRecord(key, { round, n, vote: previous?.vote ?? "", why: previous?.why ?? "",
+        note: voteNote(previous), ...changes, ts });
+      queueWrite(key);
+    }
+
+    function unrate(item) {
+      const { round, n, key } = item;
+      const vote = votes.get(key);
+      if (!vote) return;
+      noteDrafts.set(key, voteNote(vote));
+      mergeRecord(key, { round, n, vote: "", why: "", note: "", ts: nextTimestamp(key), deleted: true });
+      queueWrite(key);
+    }
+
+    function repaintAfterMerge() {
+      if (!catalogReady) return;
+      if (reviewScreen.hidden) {
+        if (!busy && !whyDialog.open) render(current && !votes.has(current.key) ? current : null);
+      } else if (reviewIndex < 0) {
+        showReviewList();
+      } else if (!votes.has(reviewItems[reviewIndex].key)) {
+        showReviewList();
+      } else {
+        reviewNote.value = voteNote(votes.get(reviewItems[reviewIndex].key));
+        updateReviewRating();
+      }
+    }
+
+    async function sheetRequest(body) {
+      const options = { signal: AbortSignal.timeout(12000), cache: "no-store" };
+      if (body) {
+        options.method = "POST";
+        options.body = JSON.stringify({ votes: body });
+      }
+      const response = await fetch(config.sheet, options);
+      if (!response.ok) throw new Error("Sheet HTTP " + response.status);
+      const result = await response.json();
+      if (!result.ok || !Array.isArray(result.rows)) throw new Error("Invalid Sheet reply");
+      return result.rows;
+    }
+
+    function mergeSheet(rows) {
+      saveReviewWhy();
+      saveReviewNote();
+      let changed = false;
+      for (const value of rows) {
+        const row = normalizeRecord(value, true);
+        if (row) changed = mergeRecord(keyFor(row), row, true) || changed;
+      }
+      saveLocal();
+      if (changed) repaintAfterMerge();
+    }
+
+    function scheduleSync(delay = 500) {
+      if (reloadForSettings || !canSync || syncing || !navigator.onLine || (!pullNeeded && !pending.size)) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(flushSync, delay);
+    }
+
+    async function flushSync() {
+      if (reloadForSettings || syncing || !canSync || !navigator.onLine) return;
+      clearTimeout(syncTimer);
+      syncing = true;
+      updateStorageNote();
+      try {
+        if (pullNeeded) {
+          mergeSheet(await sheetRequest());
+          pullNeeded = false;
+        }
+        while (!reloadForSettings && pending.size) {
+          const records = [...pending].slice(0, 100).map(key => [key, activeRecord(key)]);
+          const rows = await sheetRequest(records.map(([id, record]) => ({ id, ...record })));
+          const acknowledged = new Set(rows.map(row => row.id));
+          if (records.some(([key]) => !acknowledged.has(key))) throw new Error("Missing Sheet acknowledgement");
+          for (const [key, record] of records) {
+            if (activeRecord(key) === record) pending.delete(key);
+          }
+          mergeSheet(rows);
+        }
+        syncFailed = false;
+        retryDelay = 1000;
+      } catch {
+        syncFailed = true;
+        retryDelay = Math.min(retryDelay * 2, 60000);
+      } finally {
+        syncing = false;
+        saveLocal();
+        scheduleSync(retryDelay);
+      }
+    }
+
+    function updateRoundOptions() {
+      for (const option of roundSelect.options) {
+        if (!option.value) continue;
+        const round = rounds.find(entry => entry.id === option.value);
+        const rated = round.items.filter(item => votes.has(item.key)).length;
+        option.textContent = round.title + " · " + rated + "/" + round.items.length;
+      }
+    }
+
+    const deck = document.querySelector("#deck");
+    const subFilters = document.querySelector("#sub-filters");
+    const subEmpty = document.querySelector("#sub-empty");
+    const summary = document.querySelector("#summary");
+    const progress = document.querySelector("#progress");
+    const meter = document.querySelector("#meter");
+    const actions = document.querySelector("#actions");
+    const undo = document.querySelector("#undo");
+    const storageNote = document.querySelector("#storage-note");
+    const loading = document.querySelector("#loading");
+    const retry = document.querySelector("#retry");
+    const whyDialog = document.querySelector("#why-dialog");
+    const whyInput = document.querySelector("#why");
+    const zoom = document.querySelector("#zoom");
+    const zoomImage = document.querySelector("#zoom-image");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const swipeScreen = document.querySelector("#swipe-screen");
+    const openReviewButton = document.querySelector("#open-review");
+    const closeReviewButton = document.querySelector("#close-review");
+    const reviewScreen = document.querySelector("#review-screen");
+    const reviewList = document.querySelector("#review-list");
+    const reviewTabs = document.querySelector("#review-tabs");
+    const reviewGrid = document.querySelector("#review-grid");
+    const reviewEmpty = document.querySelector("#review-empty");
+    const reviewDetail = document.querySelector("#review-detail");
+    const reviewPosition = document.querySelector("#review-position");
+    const reviewTitle = document.querySelector("#review-title");
+    const reviewImage = document.querySelector("#review-image");
+    const reviewImageMissing = document.querySelector("#review-image-missing");
+    const reviewImageLoading = document.querySelector("#review-image-loading");
+    const reviewDrive = document.querySelector("#review-drive");
+    const reviewReload = document.querySelector("#review-reload");
+    const requestReload = document.querySelector("#request-reload");
+    const reloadStatus = document.querySelector("#reload-status");
+    const exportRestores = document.querySelector("#export-restores");
+    const reviewPrev = document.querySelector("#review-prev");
+    const reviewNext = document.querySelector("#review-next");
+    const reviewActions = document.querySelector("#review-actions");
+    const reviewWhyForm = document.querySelector("#review-why-form");
+    const reviewWhy = document.querySelector("#review-why");
+    const reviewNote = document.querySelector("#review-note");
+
+    function matchesSub(item) {
+      return (!selectedRound || selectedRound === item.round) &&
+        (!selectedSub || (Array.isArray(item.sub) && item.sub.includes(selectedSub)));
+    }
+
+    function initializeSubFilters() {
+      try {
+        const saved = getLocal(subStorageKey, "");
+        if (subSections.has(saved)) selectedSub = saved;
+      } catch {}
+
+      for (const [id, name] of subSections) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.sub = id;
+        button.textContent = id ? id + " " + name : name;
+        button.setAttribute("aria-pressed", String(id === selectedSub));
+        button.addEventListener("click", () => {
+          if (id === selectedSub || busy) return;
+          selectedSub = id;
+          for (const chip of subFilters.children) {
+            chip.setAttribute("aria-pressed", String(chip === button));
+          }
+          try { localStorage.setItem(subStorageKey, JSON.stringify(id)); } catch {}
+          if (reviewScreen.hidden) render();
+          else showReviewList(null, button);
+        });
+        subFilters.append(button);
+      }
+      subFilters.hidden = false;
+      if (selectedSub) {
+        subFilters.querySelector('[aria-pressed="true"]').scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+
+    function lastVotedItem() {
+      return Array.from(swipeOrder.values()).filter(matchesSub).at(-1);
+    }
+
+    function updateControls() {
+      actions.hidden = !current;
+      for (const button of actions.children) button.disabled = busy;
+      for (const button of subFilters.children) button.disabled = busy;
+      undo.disabled = busy || !lastVotedItem();
+      openReviewButton.disabled = busy;
+      roundSelect.disabled = busy;
+    }
+
+
+    const workerReady = (async () => {
+      if (!("serviceWorker" in navigator)) return;
+      try {
+        await navigator.serviceWorker.register("./sw.js");
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await new Promise(resolve => {
+            navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+          });
+        }
+      } catch {}
+    })();
+
+    function packedCacheURL(item, restored = false) {
+      const url = new URL("./__packed_image__", document.baseURI);
+      url.searchParams.set("catalog", config.items);
+      url.searchParams.set("round", item.round);
+      url.searchParams.set("img", item.img);
+      if (restored) url.searchParams.set("restored", "1");
+      return url.href;
+    }
+
+    function readPackImages(pack, round) {
+      if (pack.round !== round || !pack.images || Array.isArray(pack.images) ||
+          typeof pack.images !== "object") throw new Error("Invalid pack for " + round);
+      return Object.entries(pack.images).filter(([, src]) =>
+        typeof src === "string" && /^data:image\/(jpeg|png|webp|gif|avif);base64,/.test(src));
+    }
+
+    function loadPack(url, round) {
+      const existing = packCache.get(url);
+      if (existing) {
+        packCache.delete(url);
+        packCache.set(url, existing);
+        return existing;
+      }
+      const pendingPack = (async () => {
+        const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+        if (!response.ok) throw new Error("Could not load pack");
+        return new Map(readPackImages(await response.json(), round));
+      })();
+      packCache.set(url, pendingPack);
+      if (packCache.size > 3) packCache.delete(packCache.keys().next().value);
+      pendingPack.catch(() => {
+        if (packCache.get(url) === pendingPack) packCache.delete(url);
+      });
+      return pendingPack;
+    }
+
+    async function cachedPackImage(cacheURL) {
+      try {
+        const cached = await caches.match(cacheURL, { cacheName: packImageCache });
+        if (cached) return cached.text();
+      } catch {}
+      return "";
+    }
+
+    async function packedSource(item) {
+      const paths = packPaths.get(item.round) ?? [];
+      if (item.wasThumb) {
+        const url = packedCacheURL(item, true);
+        let source = await cachedPackImage(url);
+        const restored = paths.find(pack => pack.restored);
+        if (!source && restored && navigator.onLine) {
+          try { source = (await loadPack(restored.url, "restored")).get(item.img); } catch {}
+        }
+        if (source) {
+          restoredItems.add(item.key);
+          return { url, source };
+        }
+      }
+      const url = packedCacheURL(item);
+      const cached = await cachedPackImage(url);
+      if (cached) return { url, source: cached };
+      for (const pack of paths) {
+        if (pack.restored) continue;
+        try {
+          const images = await loadPack(pack.url, item.round);
+          const source = images.get(item.img);
+          if (source) return { url, source };
+        } catch {}
+      }
+      return { url, source: item.img ? httpURL(item.img, config.items).href : "" };
+    }
+
+    function usesPack(item) {
+      return config.mode === "packs" || (!config.mode && (packPaths.has(item.round) || !item.driveId));
+    }
+
+    function directSource(item) {
+      if (driveListMode) {
+        const id = driveFiles?.[item.img];
+        return id ? "https://lh3.googleusercontent.com/d/" + id + "=w900" : "";
+      }
+      if (config.mode === "drive" || (!config.mode && item.driveId)) {
+        if (typeof item.driveId !== "string" || !/^[A-Za-z0-9_-]+$/.test(item.driveId)) return "";
+        const url = new URL("https://drive.google.com/thumbnail");
+        url.searchParams.set("id", item.driveId);
+        url.searchParams.set("sz", "w1200");
+        return url.href;
+      }
+      return item.img ? httpURL(item.img, config.base).href : "";
+    }
+
+    async function setItemImage(image, item, loadingMessage) {
+      imageItems.set(image, item);
+      const isCurrent = () => image.isConnected && imageItems.get(image) === item;
+      image.onload = null;
+      image.onerror = null;
+      image.removeAttribute("src");
+      image.hidden = true;
+      if (loadingMessage) {
+        loadingMessage.textContent = "이미지를 불러오는 중…";
+        loadingMessage.hidden = false;
+      }
+
+      const packed = usesPack(item);
+      let cacheURL = "";
+      let src = "";
+      try {
+        if (packed) ({ url: cacheURL, source: src } = await packedSource(item));
+        else src = directSource(item);
+      } catch {}
+      if (!isCurrent()) return;
+      if (loadingMessage) loadingMessage.hidden = true;
+      if (image === reviewImage) updateRestoreControl(item);
+      if (!src) {
+        image.dispatchEvent(new Event("image-unavailable"));
+        return;
+      }
+      image.hidden = false;
+      const fallback = driveListMode ?
+        "https://drive.google.com/thumbnail?id=" + driveFiles[item.img] + "&sz=w900" : "";
+      image.onload = () => {
+        if (packed && src.startsWith("data:")) {
+          navigator.serviceWorker?.controller?.postMessage({ type: "pack-image", url: cacheURL, src });
+        }
+      };
+      image.onerror = () => {
+        if (!isCurrent()) return;
+        // Cross-origin image responses are opaque to the worker, even when the host returns an error page.
+        if (!src.startsWith("data:") && navigator.onLine) {
+          navigator.serviceWorker?.controller?.postMessage({ type: "bad-image", url: src });
+        }
+        if (fallback && src !== fallback) {
+          src = fallback;
+          image.src = src;
+          return;
+        }
+        image.dispatchEvent(new Event("image-unavailable"));
+      };
+      image.src = src;
+    }
+
+    function driveEndpoint(action) {
+      const url = new URL(config.sheet);
+      url.searchParams.delete("key");
+      url.searchParams.set("action", action);
+      return url.href;
+    }
+
+    function refreshDriveList() {
+      if (driveListRequest) return driveListRequest;
+      const endpoint = driveEndpoint("list");
+      lastDriveListFetch = Date.now();
+      driveListRequest = (async () => {
+        const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.timeout(90000) });
+        if (!response.ok) throw new Error("Drive list HTTP " + response.status);
+        const files = await response.json();
+        if (!files || typeof files !== "object" || Array.isArray(files) ||
+            Object.entries(files).some(([name, id]) =>
+              !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}_[1-9][0-9]*\.jpg$/.test(name) ||
+              typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id))) {
+          throw new Error("Invalid Drive list");
+        }
+        const before = driveFiles;
+        driveFiles = files;
+        try { localStorage.setItem(driveListKey, JSON.stringify({ endpoint, files })); } catch {}
+        if (before && catalogReady) {
+          for (const image of document.querySelectorAll(".card img, .review-thumb img, #review-image")) {
+            const item = imageItems.get(image);
+            if (!item || before[item.img] === files[item.img]) continue;
+            if (image === reviewImage) reviewImageMissing.hidden = true;
+            const loadingMessage = image === card?.image ? card.imageLoading :
+              image === reviewImage ? reviewImageLoading : null;
+            setItemImage(image, item, loadingMessage);
+          }
+        }
+      })().finally(() => { driveListRequest = null; });
+      return driveListRequest;
+    }
+
+    async function loadCatalog() {
+      const url = driveListMode ? driveEndpoint("items") : config.items;
+      let data;
+      try {
+        const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(driveListMode ? 20000 : 12000) });
+        if (!response.ok) throw new Error("Catalog HTTP " + response.status);
+        data = parseCatalog(await response.json());
+        try {
+          const cache = await caches.open(catalogCache);
+          await cache.put(url, new Response(JSON.stringify(data)));
+        } catch {}
+      } catch (error) {
+        const cached = await globalThis.caches?.match(url, { cacheName: catalogCache });
+        if (!cached) throw error;
+        data = parseCatalog(await cached.json());
+      }
+      return data;
+    }
+
+    function parseCatalog(data) {
+      if (!Array.isArray(data?.rounds) || data.rounds.some(round => !round || !Array.isArray(round.items))) {
+        throw new Error("Invalid rounds");
+      }
+      return data;
+    }
+
+    function initializeRounds(data) {
+      const restored = data.restored && httpURL(data.restored, config.items).href;
+      rounds = data.rounds.map(round => {
+        const full = Array.isArray(round.packs) && round.packs.length;
+        const thumb = !full && Array.isArray(round.thumbs) && round.thumbs.length;
+        if (full || thumb) {
+          const paths = (full ? round.packs : round.thumbs).map(value => ({ url: httpURL(value, config.items).href }));
+          if (restored) paths.unshift({ url: restored, restored: true });
+          packPaths.set(round.id, paths);
+        }
+        return {
+          id: round.id, title: round.title || round.id,
+          items: round.items.map(item => ({
+            ...item,
+            wasThumb: Boolean(thumb || item.tier === "thumb"),
+            skipSwipe: Boolean(thumb && (!config.mode || config.mode === "packs")),
+            round: round.id, key: keyFor({ round: round.id, n: item.n })
+          }))
+        };
+      });
+      items = rounds.flatMap(round => round.items);
+      for (const round of rounds) roundSelect.add(new Option(round.title, round.id));
+      const savedRound = getLocal(roundStorageKey, "");
+      selectedRound = rounds.some(round => round.id === savedRound) ? savedRound : "";
+      roundSelect.value = selectedRound;
+      roundPicker.hidden = false;
+    }
+
+    function render(preferred = null, animate = false) {
+      const stack = items.filter(matchesSub);
+      const counts = { like: 0, dislike: 0, best: 0 };
+      for (const item of stack) {
+        const vote = votes.get(item.key);
+        if (vote) counts[vote.vote]++;
+      }
+      const completed = stack.filter(item => item.skipSwipe || votes.has(item.key)).length;
+      current = (preferred && matchesSub(preferred) ? preferred : null) ??
+        stack.find(item => !item.skipSwipe && !votes.has(item.key)) ?? null;
+      updateRoundOptions();
+      progress.textContent = (current ? completed + 1 : completed) + " / " + stack.length;
+      progress.hidden = false;
+      meter.max = stack.length || 1;
+      meter.value = completed;
+      meter.hidden = false;
+
+      if (current) {
+        card = makeCard(current);
+        if (animate) card.element.classList.add("enter");
+        deck.replaceChildren(card.element);
+        setItemImage(card.image, current, card.imageLoading);
+      } else {
+        card = null;
+        deck.replaceChildren();
+        for (const type of Object.keys(counts)) {
+          document.querySelector("#" + type + "-count").textContent = counts[type];
+        }
+      }
+      subEmpty.hidden = !selectedSub || stack.length > 0;
+      summary.hidden = Boolean(current) || !subEmpty.hidden;
+      updateControls();
+      if (!summary.hidden && animate) document.querySelector("#summary-title").focus();
+    }
+
+    function showReviewList(focusKey = null, focusChip = null) {
+      saveReviewNote();
+      updateRoundOptions();
+      roundPicker.hidden = false;
+      const counts = { best: 0, like: 0, dislike: 0, all: 0 };
+      reviewItems = [];
+      reviewIndex = -1;
+      for (const item of items) {
+        const vote = votes.get(item.key);
+        if (!vote || !matchesSub(item)) continue;
+        counts[vote.vote]++;
+        counts.all++;
+        if (reviewFilter === "all" || vote.vote === reviewFilter) reviewItems.push(item);
+      }
+
+      let focusButton;
+      for (const button of reviewTabs.children) {
+        const filter = button.dataset.filter;
+        const selected = filter === reviewFilter;
+        button.textContent = (labels[filter] ?? "전체") + " " + counts[filter];
+        button.setAttribute("aria-pressed", String(selected));
+        if (selected) focusButton = button;
+      }
+
+      imageItems.delete(reviewImage);
+      reviewImage.removeAttribute("src");
+      reviewThumbObserver?.disconnect();
+      const thumbnailItems = new Map();
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting);
+        thumbnailQueue = thumbnailQueue.then(async () => {
+          for (const { target } of visible) {
+            if (reviewThumbObserver !== observer || reviewList.hidden) return;
+            const item = thumbnailItems.get(target);
+            if (!item) continue;
+            observer.unobserve(target);
+            thumbnailItems.delete(target);
+            await setItemImage(target.querySelector("img"), item);
+          }
+        });
+      }, { rootMargin: "160px" });
+      reviewThumbObserver = observer;
+      reviewGrid.replaceChildren();
+      reviewItems.forEach((item, index) => {
+        const vote = votes.get(item.key);
+        const type = vote.vote;
+        const number = String(item.n).padStart(2, "0");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "review-thumb";
+        button.setAttribute("aria-label", number + " " + labels[type] + (item.title ? " " + item.title : ""));
+
+        const image = document.createElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("image-unavailable", () => { image.hidden = true; });
+
+        const caption = document.createElement("span");
+        caption.className = "review-number";
+        caption.textContent = number;
+        const badge = document.createElement("span");
+        badge.className = "rating-badge";
+        badge.dataset.vote = type;
+        badge.textContent = type === "best" ? "★" : labels[type];
+        button.append(image, caption, badge);
+        button.addEventListener("click", () => {
+          listScroll = window.scrollY;
+          showReviewItem(index);
+          reviewTitle.focus({ preventScroll: true });
+        });
+        const tile = document.createElement("div");
+        tile.className = "review-tile";
+        tile.append(button);
+        const note = voteNote(vote).trim();
+        if (note) {
+          const preview = document.createElement("span");
+          preview.className = "review-thumb-note";
+          preview.textContent = note;
+          tile.append(preview);
+        }
+        reviewGrid.append(tile);
+        thumbnailItems.set(button, item);
+        observer.observe(button);
+        if (item.key === focusKey) focusButton = button;
+      });
+
+      reviewEmpty.hidden = reviewItems.length > 0;
+      reviewDetail.hidden = true;
+      reviewList.hidden = false;
+      subFilters.hidden = false;
+      window.scrollTo(0, listScroll);
+      (focusChip ?? focusButton)?.focus({ preventScroll: true });
+    }
+
+    function showReviewItem(index) {
+      saveReviewNote();
+      const item = reviewItems[index];
+      reviewIndex = index;
+      reviewNote.value = voteNote(votes.get(item.key));
+      const number = String(item.n).padStart(2, "0");
+      reviewTitle.textContent = number + (item.title ? " · " + item.title : "");
+      reviewImage.alt = item.title || "레퍼런스 " + number;
+      reviewImage.hidden = false;
+      reviewImageMissing.hidden = true;
+      reviewDrive.textContent = item.drive ?? "";
+      reviewDrive.hidden = !item.drive;
+      updateRestoreControl(item);
+      setItemImage(reviewImage, item, reviewImageLoading);
+      reviewPosition.textContent = (index + 1) + " / " + reviewItems.length;
+      reviewPrev.disabled = index === 0;
+      reviewNext.disabled = index === reviewItems.length - 1;
+      updateReviewRating();
+      reviewList.hidden = true;
+      subFilters.hidden = true;
+      roundPicker.hidden = true;
+      reviewDetail.hidden = false;
+      window.scrollTo(0, 0);
+    }
+
+    function updateRestoreControl(item) {
+      reviewReload.hidden = !item.wasThumb || !usesPack(item) || restoredItems.has(item.key);
+      requestReload.disabled = Object.hasOwn(restoreRequests, item.key);
+      reloadStatus.textContent = requestReload.disabled ? "요청을 저장했어요. 설정에서 내보낼 수 있어요." : "";
+    }
+
+    requestReload.addEventListener("click", () => {
+      const item = reviewItems[reviewIndex];
+      if (!item || reviewReload.hidden) return;
+      const { round, n, key } = item;
+      restoreRequests[key] = { round, n, ts: Date.now() };
+      try {
+        localStorage.setItem(restoreStorageKey, JSON.stringify(restoreRequests));
+        updateRestoreControl(item);
+      } catch {
+        delete restoreRequests[key];
+        reloadStatus.textContent = "요청을 저장하지 못했어요.";
+      }
+    });
+
+    function updateReviewRating() {
+      const vote = votes.get(reviewItems[reviewIndex].key);
+      for (const button of reviewActions.children) {
+        button.setAttribute("aria-pressed", String(button.dataset.vote === vote.vote));
+      }
+      reviewWhyForm.hidden = vote.vote !== "best";
+      reviewWhy.value = typeof vote.why === "string" ? vote.why : "";
+      reviewWhy.setCustomValidity("");
+    }
+
+    function saveReviewWhy(reportError = false) {
+      const item = reviewItems[reviewIndex];
+      const vote = item && votes.get(item.key);
+      if (vote?.vote !== "best") return;
+      const why = validateWhy(reviewWhy);
+      if (why === null) {
+        if (reportError) reviewWhy.reportValidity();
+      } else if (why !== (vote.why ?? "")) {
+        saveVote(item, { why, ts: Date.now() });
+      }
+    }
+
+    function saveReviewNote() {
+      clearTimeout(reviewNoteTimer);
+      const item = reviewItems[reviewIndex];
+      const vote = item && votes.get(item.key);
+      const note = reviewNote.value;
+      if (vote && note !== voteNote(vote)) saveVote(item, { note });
+    }
+
+    function stepReview(direction) {
+      const index = reviewIndex + direction;
+      if (index < 0 || index >= reviewItems.length) return;
+      saveReviewWhy();
+      showReviewItem(index);
+      if (document.activeElement?.disabled) reviewTitle.focus({ preventScroll: true });
+    }
+
+    function openReview() {
+      if (busy || whyDialog.open || zoom.open) return;
+      if (reviewScreen.hidden) {
+        swipeScroll = window.scrollY;
+        swipeScreen.hidden = true;
+        undo.hidden = true;
+        progress.hidden = true;
+        reviewScreen.hidden = false;
+        closeReviewButton.hidden = false;
+        openReviewButton.setAttribute("aria-expanded", "true");
+        listScroll = 0;
+        showReviewList();
+      } else if (reviewIndex >= 0) {
+        backToReviewList();
+      }
+    }
+
+    function backToReviewList() {
+      saveReviewWhy();
+      showReviewList(reviewItems[reviewIndex]?.key);
+    }
+
+    function closeReview() {
+      saveReviewWhy();
+      saveReviewNote();
+      reviewIndex = -1;
+      reviewScreen.hidden = true;
+      reviewThumbObserver?.disconnect();
+      reviewThumbObserver = null;
+      reviewGrid.replaceChildren();
+      imageItems.delete(reviewImage);
+      reviewImage.removeAttribute("src");
+      closeReviewButton.hidden = true;
+      openReviewButton.setAttribute("aria-expanded", "false");
+      swipeScreen.hidden = false;
+      roundPicker.hidden = false;
+      subFilters.hidden = false;
+      undo.hidden = false;
+      render(current && !votes.has(current.key) ? current : null);
+      window.scrollTo(0, swipeScroll);
+      openReviewButton.focus({ preventScroll: true });
+    }
+
+    function makeCard(item) {
+      const element = document.createElement("article");
+      element.className = "card";
+
+      const imageButton = document.createElement("button");
+      imageButton.type = "button";
+      imageButton.className = "image-button";
+      const numberText = String(item.n).padStart(2, "0");
+      imageButton.setAttribute("aria-label", "레퍼런스 " + numberText + " 확대");
+      const image = document.createElement("img");
+      image.alt = "레퍼런스 " + numberText;
+      image.draggable = false;
+      const imageLoading = document.createElement("span");
+      imageLoading.className = "image-missing";
+      imageLoading.setAttribute("role", "status");
+      imageLoading.hidden = true;
+      image.addEventListener("image-unavailable", () => {
+        image.hidden = true;
+        imageLoading.textContent = "이미지를 불러오지 못했어요.";
+        imageLoading.hidden = false;
+      });
+      imageButton.append(image, imageLoading);
+
+      const number = document.createElement("span");
+      number.className = "number";
+      number.textContent = numberText;
+      number.setAttribute("aria-hidden", "true");
+      element.append(imageButton, number);
+
+      const ids = Array.isArray(item.sub) ? item.sub.filter(id => id && subSections.has(id)) : [];
+      if (ids.length) {
+        const chips = document.createElement("div");
+        chips.className = "sub-labels";
+        for (const id of ids) {
+          const chip = document.createElement("span");
+          chip.textContent = id + " " + subSections.get(id);
+          chips.append(chip);
+        }
+        element.append(chips);
+      }
+
+      const noteField = document.createElement("label");
+      noteField.className = "note-field";
+      const noteLabel = document.createElement("span");
+      noteLabel.textContent = "왜? (좋아/별로 이유)";
+      const note = document.createElement("textarea");
+      note.rows = 2;
+      note.placeholder = "이유를 짧게";
+      note.value = noteDrafts.get(item.key) ?? voteNote(votes.get(item.key));
+      note.addEventListener("input", () => saveDraft(item, note.value));
+      noteField.append(noteLabel, note);
+      element.append(noteField);
+
+      const relation = item.line || item.relation;
+      if (item.title || relation) {
+        const caption = document.createElement("div");
+        caption.className = "caption";
+        if (item.title) {
+          const title = document.createElement("h2");
+          title.textContent = item.title;
+          caption.append(title);
+        }
+        if (relation) {
+          const line = document.createElement("p");
+          line.textContent = relation;
+          caption.append(line);
+        }
+        element.append(caption);
+      }
+
+      const tint = document.createElement("div");
+      tint.className = "reaction";
+      tint.setAttribute("aria-hidden", "true");
+      const stamp = document.createElement("span");
+      stamp.className = "stamp";
+      tint.append(stamp);
+      element.append(tint);
+
+      const view = { element, image, imageLoading, note, tint, stamp, x: 0, y: 0 };
+      const enlarge = () => {
+        if (busy || !image.naturalWidth || whyDialog.open || zoom.open) return;
+        zoomImage.src = image.src;
+        zoomImage.alt = image.alt;
+        zoom.showModal();
+      };
+      imageButton.addEventListener("click", event => {
+        if (event.detail === 0) enlarge();
+      });
+      bindSwipe(view, imageButton, enlarge);
+      return view;
+    }
+
+    function showReaction(view, type, opacity) {
+      view.tint.dataset.vote = type;
+      view.tint.style.opacity = opacity;
+      view.stamp.textContent = labels[type] ?? "";
+    }
+
+    function pose(x, y) {
+      const angle = Math.max(-15, Math.min(15, x / 14));
+      return "translate3d(" + x + "px, " + y + "px, 0) rotate(" + angle + "deg)";
+    }
+
+    function resetCard(view) {
+      const previous = pose(view.x, view.y);
+      if (!reducedMotion.matches && (view.x || view.y)) {
+        view.element.animate({ transform: [previous, pose(0, 0)] }, { duration: 170, easing: "ease-out" });
+      }
+      view.x = 0;
+      view.y = 0;
+      view.element.style.transform = "";
+      showReaction(view, "", 0);
+    }
+
+    function swipeType(x, y) {
+      if (Math.abs(x) >= Math.abs(y)) return x >= 0 ? "like" : "dislike";
+      return y < 0 ? "best" : "";
+    }
+
+    function bindSwipe(view, imageButton, enlarge) {
+      let gesture = null;
+      const element = view.element;
+
+      function track(event) {
+        view.x = event.clientX - gesture.startX;
+        view.y = event.clientY - gesture.startY;
+        const distance = Math.max(Math.abs(view.x), Math.abs(view.y));
+        if (distance > 8) gesture.moved = true;
+        if (!gesture.moved) return;
+        element.style.transform = pose(view.x, view.y);
+        showReaction(view, swipeType(view.x, view.y), Math.min(1, distance / threshold));
+      }
+
+      element.addEventListener("pointerdown", event => {
+        if (busy || gesture || !event.isPrimary || event.button !== 0) return;
+        if (document.activeElement === view.note || event.target.closest(".note-field")) return;
+        for (const animation of element.getAnimations()) animation.cancel();
+        gesture = {
+          id: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          image: imageButton.contains(event.target),
+          moved: false
+        };
+        element.setPointerCapture(event.pointerId);
+      });
+
+      element.addEventListener("pointermove", event => {
+        if (gesture?.id === event.pointerId) track(event);
+      });
+
+      element.addEventListener("pointerup", event => {
+        if (gesture?.id !== event.pointerId) return;
+        track(event);
+        const { image, moved } = gesture;
+        gesture = null;
+        const type = swipeType(view.x, view.y);
+        if (!busy && document.activeElement !== view.note &&
+            type && Math.max(Math.abs(view.x), Math.abs(view.y)) >= threshold) {
+          choose(type);
+        } else {
+          resetCard(view);
+          if (image && !moved) enlarge();
+        }
+      });
+
+      function cancel(event) {
+        if (gesture?.id !== event.pointerId) return;
+        gesture = null;
+        resetCard(view);
+      }
+      element.addEventListener("pointercancel", cancel);
+      element.addEventListener("lostpointercapture", cancel);
+    }
+
+    function choose(type) {
+      if (!current || busy || !reviewScreen.hidden || zoom.open || whyDialog.open) return;
+      if (type === "best") {
+        resetCard(card);
+        whyInput.value = "";
+        whyInput.setCustomValidity("");
+        whyDialog.showModal();
+      } else {
+        castVote(type);
+      }
+    }
+
+    async function castVote(type, why = "") {
+      if (!current || busy) return;
+      const item = current;
+      const view = card;
+      busy = true;
+      swipeOrder.set(item.key, item);
+      noteDrafts.delete(item.key);
+      clearTimeout(draftTimers.get(item.key));
+      draftTimers.delete(item.key);
+      saveVote(item, { vote: type, why, note: view.note.value });
+      view.note.disabled = true;
+      updateControls();
+      showReaction(view, type, 1);
+
+      if (!reducedMotion.matches) {
+        for (const animation of view.element.getAnimations()) animation.cancel();
+        const horizontal = window.innerWidth + view.element.offsetWidth;
+        const x = type === "best" ? view.x : type === "like" ? horizontal : -horizontal;
+        const y = type === "best" ? -window.innerHeight - view.element.offsetHeight : view.y;
+        const exit = view.element.animate(
+          { transform: [pose(view.x, view.y), pose(x, y)] },
+          { duration: 220, easing: "ease-in", fill: "forwards" }
+        );
+        try { await exit.finished; } catch {}
+      }
+      busy = false;
+      render(null, true);
+    }
+
+    function confirmBest(why) {
+      whyDialog.close();
+      castVote("best", why);
+    }
+
+    function validateWhy(input) {
+      const why = input.value.trim();
+      const valid = !/\s/u.test(why);
+      input.setCustomValidity(valid ? "" : "이유를 공백 없이 한 단어로 입력해 주세요.");
+      return valid ? why : null;
+    }
+
+    document.querySelector("#why-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const why = validateWhy(whyInput);
+      if (why === null) whyInput.reportValidity();
+      else confirmBest(why);
+    });
+    whyInput.addEventListener("input", () => whyInput.setCustomValidity(""));
+    document.querySelector("#skip-why").addEventListener("click", () => confirmBest(""));
+    zoom.addEventListener("click", () => zoom.close());
+    zoom.addEventListener("close", () => zoomImage.removeAttribute("src"));
+    retry.addEventListener("click", () => location.reload());
+
+    for (const button of actions.children) {
+      button.addEventListener("click", () => choose(button.dataset.vote));
+    }
+
+    undo.addEventListener("click", () => {
+      if (busy || !reviewScreen.hidden) return;
+      const item = lastVotedItem();
+      if (!item) return;
+      unrate(item);
+      render(item, true);
+    });
+
+    openReviewButton.addEventListener("click", openReview);
+    closeReviewButton.addEventListener("click", closeReview);
+    document.querySelector("#review-back").addEventListener("click", backToReviewList);
+    reviewPrev.addEventListener("click", () => stepReview(-1));
+    reviewNext.addEventListener("click", () => stepReview(1));
+
+    for (const tab of reviewTabs.children) {
+      tab.addEventListener("click", () => {
+        reviewFilter = tab.dataset.filter;
+        listScroll = 0;
+        showReviewList();
+      });
+    }
+
+    for (const button of reviewActions.children) {
+      button.addEventListener("click", () => {
+        saveReviewWhy();
+        const item = reviewItems[reviewIndex];
+        const vote = votes.get(item.key);
+        const type = button.dataset.vote;
+        if (type !== vote.vote) {
+          saveVote(item, {
+            vote: type,
+            why: typeof vote.why === "string" ? vote.why : ""
+          });
+          updateReviewRating();
+        }
+        if (type === "best") reviewWhy.focus();
+      });
+    }
+
+    reviewWhyForm.addEventListener("submit", event => {
+      event.preventDefault();
+      saveReviewWhy(true);
+    });
+    reviewWhy.addEventListener("change", () => saveReviewWhy());
+    reviewWhy.addEventListener("input", () => reviewWhy.setCustomValidity(""));
+    reviewNote.addEventListener("input", () => {
+      clearTimeout(reviewNoteTimer);
+      reviewNoteTimer = setTimeout(saveReviewNote, 800);
+    });
+    reviewNote.addEventListener("blur", saveReviewNote);
+    reviewImage.addEventListener("image-unavailable", () => {
+      reviewImage.hidden = true;
+      reviewImageMissing.hidden = false;
+    });
+    document.querySelector("#review-unrate").addEventListener("click", () => {
+      saveReviewNote();
+      unrate(reviewItems[reviewIndex]);
+      showReviewList();
+    });
+
+    let reviewGesture = null;
+    let suppressReviewClick = false;
+    reviewDetail.addEventListener("pointerdown", event => {
+      if (reviewGesture || !event.isPrimary || event.button !== 0) return;
+      suppressReviewClick = false;
+      if (document.activeElement === reviewNote || event.target.closest("form, .note-field")) return;
+      const onButton = Boolean(event.target.closest("button"));
+      reviewGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, onButton };
+      if (!onButton) reviewDetail.setPointerCapture(event.pointerId);
+    });
+    reviewDetail.addEventListener("pointermove", event => {
+      if (reviewGesture?.id !== event.pointerId || !reviewGesture.onButton) return;
+      const x = event.clientX - reviewGesture.x;
+      const y = event.clientY - reviewGesture.y;
+      if (Math.max(Math.abs(x), Math.abs(y)) > 12) suppressReviewClick = true;
+    });
+    reviewDetail.addEventListener("pointerup", event => {
+      if (reviewGesture?.id !== event.pointerId) return;
+      const x = event.clientX - reviewGesture.x;
+      const y = event.clientY - reviewGesture.y;
+      const { onButton } = reviewGesture;
+      reviewGesture = null;
+      if (onButton) {
+        if (Math.max(Math.abs(x), Math.abs(y)) > 12) suppressReviewClick = true;
+      } else if (Math.abs(x) >= 48 && Math.abs(x) > Math.abs(y) * 1.25) {
+        stepReview(x < 0 ? 1 : -1);
+      }
+    });
+    reviewDetail.addEventListener("click", event => {
+      if (!suppressReviewClick || event.detail === 0 || !event.target.closest("button")) return;
+      suppressReviewClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+    reviewDetail.addEventListener("pointerleave", event => {
+      if (reviewGesture?.id === event.pointerId && reviewGesture.onButton) reviewGesture = null;
+    });
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      reviewDetail.addEventListener(type, event => {
+        if (reviewGesture?.id === event.pointerId) reviewGesture = null;
+      });
+    }
+
+    document.addEventListener("keydown", event => {
+      if (settings.open || event.target === card?.note || event.target === reviewNote) return;
+      if (zoom.open || whyDialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!reviewScreen.hidden) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          if (reviewIndex >= 0) backToReviewList();
+          else closeReview();
+        } else if (reviewIndex >= 0 && !event.target.closest("form") &&
+                   (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+          event.preventDefault();
+          stepReview(event.key === "ArrowLeft" ? -1 : 1);
+        }
+        return;
+      }
+      if (!current || !Object.hasOwn(directions, event.key)) return;
+      event.preventDefault();
+      if (!event.repeat) choose(directions[event.key]);
+    });
+
+
+    function configFrom(value) {
+      const items = value.items?.trim();
+      const mode = value.mode?.trim() || (value.base?.trim() ? "base" : "");
+      const sheet = value.sheet?.trim();
+      if (mode === "drive-list") {
+        if (!sheet) throw new Error("Apps Script 웹 앱 주소를 입력해 주세요.");
+        return { mode, sheet: httpURL(sheet).href };
+      }
+      if (!items || !["", "packs", "base", "drive"].includes(mode)) throw new Error("이미지 목록과 소스를 확인해 주세요.");
+      const folder = value.base?.trim();
+      let base = "";
+      if (mode === "base") {
+        if (!folder) throw new Error("이미지 폴더 주소를 입력해 주세요.");
+        const url = httpURL(folder);
+        if (!url.pathname.endsWith("/")) url.pathname += "/";
+        base = url.href;
+      }
+      return { items: httpURL(items).href, mode, base, sheet: sheet ? httpURL(sheet).href : "" };
+    }
+
+    function openSettings(values = config, message = "") {
+      for (const field of ["items", "mode", "base", "sheet"]) {
+        settingsForm.elements.namedItem(field).value = values[field] ?? "";
+      }
+      if (!values.mode && !values.items && !values.base) settingsForm.elements.mode.value = "drive-list";
+      updateSourceFields();
+      settingsStatus.textContent = message;
+      exportRestores.hidden = !Object.keys(restoreRequests).length;
+      updateStorageNote();
+      if (!settings.open) settings.showModal();
+    }
+
+    function readSetupLink() {
+      if (!location.hash.startsWith("#setup?")) return false;
+      const values = Object.fromEntries(new URLSearchParams(location.hash.slice(7)));
+      openSettings(values, "설정 링크를 확인한 후 저장해 주세요.");
+      return true;
+    }
+
+    document.querySelector("#open-settings").addEventListener("click", () => openSettings());
+    document.querySelector("#close-settings").addEventListener("click", () => settings.close());
+    function updateSourceFields() {
+      const drive = settingsForm.elements.mode.value === "drive-list";
+      for (const name of ["items", "base"]) {
+        const field = settingsForm.elements.namedItem(name);
+        field.disabled = field.closest("label").hidden = drive;
+      }
+    }
+    settingsForm.elements.mode.addEventListener("change", updateSourceFields);
+    window.addEventListener("hashchange", readSetupLink);
+    settingsForm.addEventListener("submit", event => {
+      event.preventDefault();
+      try {
+        const next = configFrom(Object.fromEntries(new FormData(settingsForm)));
+        localStorage.setItem(configKey, JSON.stringify(next));
+        if (next.sheet && next.sheet !== config.sheet) {
+          for (const key of [...votes.keys(), ...tombstones.keys()]) pending.add(key);
+          saveLocal();
+        }
+        reloadForSettings = true;
+        if (location.hash.startsWith("#setup?")) history.replaceState(null, "", location.pathname + location.search);
+        location.reload();
+      } catch (error) {
+        settingsStatus.textContent = error.message;
+      }
+    });
+
+    roundSelect.addEventListener("change", () => {
+      selectedRound = roundSelect.value;
+      try { localStorage.setItem(roundStorageKey, JSON.stringify(selectedRound)); } catch {}
+      if (reviewScreen.hidden) render();
+      else showReviewList();
+    });
+
+    document.querySelector("#sync-now").addEventListener("click", () => {
+      if (!canSync) {
+        settingsStatus.textContent = "시트 동기화 키가 포함된 Apps Script 웹 앱 주소를 저장해 주세요.";
+        return;
+      }
+      pullNeeded = true;
+      scheduleSync(0);
+    });
+
+    function importVotes(data) {
+      const entries = Array.isArray(data) ? data : data?.votes;
+      if (!entries || typeof entries !== "object") throw new Error("평가 기록 JSON을 선택해 주세요.");
+      let imported = 0;
+      let valid = 0;
+      saveReviewWhy();
+      saveReviewNote();
+      for (const value of Object.values(entries)) {
+        const row = normalizeRecord(value);
+        if (!row) continue;
+        valid++;
+        const key = keyFor(row);
+        if (mergeRecord(key, row)) {
+          pending.add(key);
+          imported++;
+        }
+      }
+      if (!valid && Object.keys(entries).length) throw new Error("읽을 수 있는 평가 기록이 없어요.");
+      saveLocal();
+      scheduleSync();
+      if (imported) repaintAfterMerge();
+      return imported;
+    }
+
+    const importFile = document.querySelector("#import-file");
+    document.querySelector("#import-votes").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files[0];
+      if (!file) return;
+      try {
+        const count = importVotes(JSON.parse(await file.text()));
+        settingsStatus.textContent = count + "건 가져왔어요.";
+      } catch {
+        settingsStatus.textContent = "평가 기록을 가져오지 못했어요. JSON 파일을 확인해 주세요.";
+      } finally {
+        importFile.value = "";
+      }
+    });
+
+    function downloadJSON(name, data) {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      settingsStatus.textContent = data.length + "건 내보냈어요.";
+    }
+
+    document.querySelector("#export-votes").addEventListener("click", () => {
+      saveReviewWhy();
+      saveReviewNote();
+      const date = new Date().toISOString().slice(0, 10);
+      downloadJSON("taste-votes-" + date + ".json", [...votes].map(([id, data]) => ({ id, data })));
+    });
+
+    exportRestores.addEventListener("click", () => {
+      downloadJSON("restore.json", Object.values(restoreRequests));
+    });
+
+    function saveDraft(item, value) {
+      noteDrafts.set(item.key, value);
+      clearTimeout(draftTimers.get(item.key));
+      draftTimers.set(item.key, setTimeout(() => {
+        draftTimers.delete(item.key);
+        saveLocal();
+      }, 500));
+    }
+
+    function flushNotes() {
+      saveReviewWhy();
+      saveReviewNote();
+      for (const timer of draftTimers.values()) clearTimeout(timer);
+      draftTimers.clear();
+      saveLocal();
+    }
+
+    window.addEventListener("pagehide", flushNotes);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushNotes();
+    });
+    window.addEventListener("online", () => {
+      if (driveListMode) refreshDriveList().catch(() => {});
+      pullNeeded = true;
+      scheduleSync(0);
+      updateStorageNote();
+      if (current && card?.image.hidden) setItemImage(card.image, current, card.imageLoading);
+      if (reviewIndex >= 0 && reviewImage.hidden) {
+        reviewImageMissing.hidden = true;
+        setItemImage(reviewImage, reviewItems[reviewIndex], reviewImageLoading);
+      }
+    });
+    window.addEventListener("offline", updateStorageNote);
+    document.addEventListener("visibilitychange", () => {
+      if (driveListMode && !document.hidden && navigator.onLine && Date.now() - lastDriveListFetch > 300000) {
+        refreshDriveList().catch(() => {});
+      }
+    });
+
+    async function initialize() {
+      const linked = readSetupLink();
+      updateStorageNote();
+      scheduleSync(0);
+      if (!hasSource) {
+        loading.hidden = true;
+        installHint.hidden = false;
+        if (!linked) openSettings();
+        return;
+      }
+      try {
+        const catalog = loadCatalog();
+        let list;
+        if (driveListMode) {
+          const cached = getLocal(driveListKey, {});
+          if (cached.endpoint === driveEndpoint("list")) driveFiles = cached.files;
+          if (driveFiles) refreshDriveList().catch(() => {});
+          else list = refreshDriveList();
+        }
+        const [data] = await Promise.all([catalog, list]);
+        await Promise.race([workerReady, new Promise(resolve => setTimeout(resolve, 1800))]);
+        initializeRounds(data);
+        const rated = items.filter(item => !item.skipSwipe && votes.has(item.key));
+        rated.sort((a, b) => votes.get(a.key).ts - votes.get(b.key).ts);
+        for (const item of rated) swipeOrder.set(item.key, item);
+        initializeSubFilters();
+        catalogReady = true;
+        loading.hidden = true;
+        undo.hidden = false;
+        render();
+      } catch {
+        loading.textContent = "평가 목록을 불러오지 못했어요.";
+        retry.hidden = false;
+      }
+    }
+
+    initialize();
+
+  </script>
+</body>
+</html>
