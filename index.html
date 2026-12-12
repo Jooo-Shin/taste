@@ -692,6 +692,9 @@
     let swipeScroll = 0;
     let listScroll = 0;
     let lastTimestamp = 0;
+    for (const record of [...votes.values(), ...tombstones.values()]) {
+      if (Number.isFinite(record?.ts)) lastTimestamp = Math.max(lastTimestamp, record.ts);
+    }
 
     const settings = document.querySelector("#settings");
     const settingsForm = document.querySelector("#settings-form");
@@ -1287,6 +1290,7 @@
         counts.all++;
         if (reviewFilter === "all" || vote.vote === reviewFilter) reviewItems.push(item);
       }
+      reviewItems.sort((a, b) => (votes.get(b.key)?.ts ?? 0) - (votes.get(a.key)?.ts ?? 0));
 
       let focusButton;
       for (const button of reviewTabs.children) {
@@ -1430,7 +1434,7 @@
       if (why === null) {
         if (reportError) reviewWhy.reportValidity();
       } else if (why !== (vote.why ?? "")) {
-        saveVote(item, { why, ts: Date.now() });
+        saveVote(item, { why });
       }
     }
 
@@ -1769,6 +1773,7 @@
     for (const button of reviewActions.children) {
       button.addEventListener("click", () => {
         saveReviewWhy();
+        saveReviewNote();
         const item = reviewItems[reviewIndex];
         const vote = votes.get(item.key);
         const type = button.dataset.vote;

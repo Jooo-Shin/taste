@@ -1,4 +1,4 @@
-const SHELL = "taste-shell-v3";
+const SHELL = "taste-shell-v4";
 const IMAGES = "taste-images-v1";
 const MAX_IMAGES = 300;
 const home = new URL("./", self.registration.scope);
