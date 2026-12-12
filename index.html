@@ -120,10 +120,10 @@
       border: 1px solid var(--border);
       border-radius: 1.05rem;
       box-shadow: 0 12px 28px #3c2e2012;
+      touch-action: none;
     }
 
-    .image-button, .caption {
-      touch-action: none;
+    .image-button, .caption, .sub-labels, .card .note-field span {
       user-select: none;
       -webkit-user-select: none;
     }
@@ -1620,7 +1620,10 @@
         view.x = event.clientX - gesture.startX;
         view.y = event.clientY - gesture.startY;
         const distance = Math.max(Math.abs(view.x), Math.abs(view.y));
-        if (distance > 8) gesture.moved = true;
+        if (!gesture.moved && distance > 8) {
+          gesture.moved = true;
+          if (document.activeElement === view.note) view.note.blur();
+        }
         if (!gesture.moved) return;
         element.style.transform = pose(view.x, view.y);
         showReaction(view, swipeType(view.x, view.y), Math.min(1, distance / threshold));
@@ -1628,13 +1631,14 @@
 
       element.addEventListener("pointerdown", event => {
         if (busy || gesture || !event.isPrimary || event.button !== 0) return;
-        if (document.activeElement === view.note || event.target.closest(".note-field")) return;
+        if (event.target === view.note) return;
         for (const animation of element.getAnimations()) animation.cancel();
         gesture = {
           id: event.pointerId,
           startX: event.clientX,
           startY: event.clientY,
           image: imageButton.contains(event.target),
+          noteLabel: Boolean(event.target.closest(".note-field")),
           moved: false
         };
         element.setPointerCapture(event.pointerId);
@@ -1647,15 +1651,17 @@
       element.addEventListener("pointerup", event => {
         if (gesture?.id !== event.pointerId) return;
         track(event);
-        const { image, moved } = gesture;
+        const { image, noteLabel, moved } = gesture;
         gesture = null;
         const type = swipeType(view.x, view.y);
-        if (!busy && document.activeElement !== view.note &&
-            type && Math.max(Math.abs(view.x), Math.abs(view.y)) >= threshold) {
+        if (!busy && type && Math.max(Math.abs(view.x), Math.abs(view.y)) >= threshold) {
           choose(type);
         } else {
           resetCard(view);
-          if (image && !moved) enlarge();
+          if (!moved) {
+            if (image) enlarge();
+            else if (noteLabel) view.note.focus();
+          }
         }
       });
 
@@ -1670,6 +1676,7 @@
 
     function choose(type) {
       if (!current || busy || !reviewScreen.hidden || zoom.open || whyDialog.open) return;
+      if (document.activeElement === card.note) card.note.blur();
       if (type === "best") {
         resetCard(card);
         whyInput.value = "";
