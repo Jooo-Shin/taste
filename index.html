@@ -645,6 +645,7 @@
     const configKey = "taste-app:config";
     const subStorageKey = "taste-app:sub";
     const roundStorageKey = "taste-app:round";
+    const viewStorageKey = "taste-app:view";
     const restoreStorageKey = "taste-app:restores";
     const driveListKey = "taste-app:drive-list";
 
@@ -658,6 +659,7 @@
     const canSync = Boolean(config.sheet && (!driveListMode || new URL(config.sheet).searchParams.get("key")));
     const hasSource = driveListMode ? Boolean(config.sheet) : Boolean(config.items);
     const saved = getLocal(storageKey, {});
+    const savedView = getLocal(viewStorageKey, {});
     const votes = new Map(Object.entries(saved.votes ?? {}));
     const tombstones = new Map(Object.entries(saved.tombstones ?? {}));
     const pending = new Set(saved.pending ?? []);
@@ -683,7 +685,7 @@
     let catalogReady = false;
     let selectedSub = "";
     let selectedRound = "";
-    let reviewFilter = "all";
+    let reviewFilter = Object.hasOwn(labels, savedView.filter) ? savedView.filter : "all";
     let reviewItems = [];
     let reviewIndex = -1;
     let reviewNoteTimer;
@@ -706,6 +708,7 @@
     let syncTimer;
     let syncing = false;
     let pullNeeded = true;
+    let sheetPull;
     let syncFailed = false;
     let retryDelay = 1000;
     let reloadForSettings = false;
@@ -821,8 +824,10 @@
     function repaintAfterMerge() {
       if (!catalogReady) return;
       if (reviewScreen.hidden) {
-        if (!busy && !whyDialog.open) render(current && !votes.has(current.key) ? current : null);
+        if (whyDialog.open) whyDialog.addEventListener("close", repaintAfterMerge, { once: true });
+        else if (!busy) render();
       } else if (reviewIndex < 0) {
+        listScroll = window.scrollY;
         showReviewList();
       } else if (!votes.has(reviewItems[reviewIndex].key)) {
         showReviewList();
@@ -845,7 +850,7 @@
       return result.rows;
     }
 
-    function mergeSheet(rows) {
+    function mergeSheet(rows, pulled = false) {
       saveReviewWhy();
       saveReviewNote();
       let changed = false;
@@ -854,7 +859,7 @@
         if (row) changed = mergeRecord(keyFor(row), row, true) || changed;
       }
       saveLocal();
-      if (changed) repaintAfterMerge();
+      if (changed || (pulled && reviewScreen.hidden)) repaintAfterMerge();
     }
 
     function scheduleSync(delay = 500) {
@@ -870,8 +875,16 @@
       updateStorageNote();
       try {
         if (pullNeeded) {
-          mergeSheet(await sheetRequest());
           pullNeeded = false;
+          sheetPull = sheetRequest().then(rows => mergeSheet(rows, true));
+          try {
+            await sheetPull;
+          } catch (error) {
+            pullNeeded = true;
+            throw error;
+          } finally {
+            sheetPull = null;
+          }
         }
         while (!reloadForSettings && pending.size) {
           const records = [...pending].slice(0, 100).map(key => [key, activeRecord(key)]);
@@ -1249,6 +1262,7 @@
         if (vote) counts[vote.vote]++;
       }
       const completed = stack.filter(item => item.skipSwipe || votes.has(item.key)).length;
+      const previous = current;
       current = (preferred && matchesSub(preferred) ? preferred : null) ??
         stack.find(item => !item.skipSwipe && !votes.has(item.key)) ?? null;
       updateRoundOptions();
@@ -1259,10 +1273,12 @@
       meter.hidden = false;
 
       if (current) {
-        card = makeCard(current);
-        if (animate) card.element.classList.add("enter");
-        deck.replaceChildren(card.element);
-        setItemImage(card.image, current, card.imageLoading);
+        if (current !== previous || animate) {
+          card = makeCard(current);
+          if (animate) card.element.classList.add("enter");
+          deck.replaceChildren(card.element);
+          setItemImage(card.image, current, card.imageLoading);
+        }
       } else {
         card = null;
         deck.replaceChildren();
@@ -1274,6 +1290,20 @@
       summary.hidden = Boolean(current) || !subEmpty.hidden;
       updateControls();
       if (!summary.hidden && animate) document.querySelector("#summary-title").focus();
+    }
+
+    function saveView() {
+      if (!catalogReady) return;
+      const reviewing = !reviewScreen.hidden;
+      const itemKey = reviewing ? reviewItems[reviewIndex]?.key : undefined;
+      const scroll = Math.max(0, window.scrollY);
+      if (reviewing && !itemKey) listScroll = scroll;
+      try {
+        localStorage.setItem(viewStorageKey, JSON.stringify({
+          reviewing, filter: reviewFilter, listScroll,
+          itemKey, detailScroll: itemKey ? scroll : 0
+        }));
+      } catch {}
     }
 
     function showReviewList(focusKey = null, focusChip = null) {
@@ -1369,9 +1399,10 @@
       subFilters.hidden = false;
       window.scrollTo(0, listScroll);
       (focusChip ?? focusButton)?.focus({ preventScroll: true });
+      saveView();
     }
 
-    function showReviewItem(index) {
+    function showReviewItem(index, scroll = 0) {
       saveReviewNote();
       const item = reviewItems[index];
       reviewIndex = index;
@@ -1393,7 +1424,8 @@
       subFilters.hidden = true;
       roundPicker.hidden = true;
       reviewDetail.hidden = false;
-      window.scrollTo(0, 0);
+      window.scrollTo(0, scroll);
+      saveView();
     }
 
     function updateRestoreControl(item) {
@@ -1454,7 +1486,7 @@
       if (document.activeElement?.disabled) reviewTitle.focus({ preventScroll: true });
     }
 
-    function openReview() {
+    function openReview(restore = {}) {
       if (busy || whyDialog.open || zoom.open) return;
       if (reviewScreen.hidden) {
         swipeScroll = window.scrollY;
@@ -1464,8 +1496,11 @@
         reviewScreen.hidden = false;
         closeReviewButton.hidden = false;
         openReviewButton.setAttribute("aria-expanded", "true");
-        listScroll = 0;
+        listScroll = Number.isFinite(restore.listScroll) ? restore.listScroll : 0;
         showReviewList();
+        const index = reviewItems.findIndex(item => item.key === restore.itemKey);
+        if (index >= 0) showReviewItem(index, Number.isFinite(restore.detailScroll) ? restore.detailScroll : 0);
+        openReviewButton.disabled = false;
       } else if (reviewIndex >= 0) {
         backToReviewList();
       }
@@ -1492,9 +1527,10 @@
       roundPicker.hidden = false;
       subFilters.hidden = false;
       undo.hidden = false;
-      render(current && !votes.has(current.key) ? current : null);
+      render();
       window.scrollTo(0, swipeScroll);
       openReviewButton.focus({ preventScroll: true });
+      saveView();
     }
 
     function makeCard(item) {
@@ -1756,7 +1792,7 @@
       render(item, true);
     });
 
-    openReviewButton.addEventListener("click", openReview);
+    openReviewButton.addEventListener("click", () => openReview());
     closeReviewButton.addEventListener("click", closeReview);
     document.querySelector("#review-back").addEventListener("click", backToReviewList);
     reviewPrev.addEventListener("click", () => stepReview(-1));
@@ -2053,9 +2089,21 @@
       saveLocal();
     }
 
-    window.addEventListener("pagehide", flushNotes);
+    window.addEventListener("scroll", () => {
+      if (!reviewScreen.hidden) saveView();
+    }, { passive: true });
+    window.addEventListener("pagehide", () => {
+      flushNotes();
+      saveView();
+    });
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) flushNotes();
+      if (document.hidden) {
+        flushNotes();
+        saveView();
+      } else {
+        pullNeeded = true;
+        scheduleSync(0);
+      }
     });
     window.addEventListener("online", () => {
       if (driveListMode) refreshDriveList().catch(() => {});
@@ -2078,7 +2126,8 @@
     async function initialize() {
       const linked = readSetupLink();
       updateStorageNote();
-      scheduleSync(0);
+      flushSync();
+      const firstPull = sheetPull?.catch(() => {});
       if (!hasSource) {
         loading.hidden = true;
         installHint.hidden = false;
@@ -2086,6 +2135,7 @@
         return;
       }
       try {
+        if (savedView.reviewing === true) history.scrollRestoration = "manual";
         const catalog = loadCatalog();
         let list;
         if (driveListMode) {
@@ -2094,7 +2144,7 @@
           if (driveFiles) refreshDriveList().catch(() => {});
           else list = refreshDriveList();
         }
-        const [data] = await Promise.all([catalog, list]);
+        const [data] = await Promise.all([catalog, list, firstPull]);
         await Promise.race([workerReady, new Promise(resolve => setTimeout(resolve, 1800))]);
         initializeRounds(data);
         const rated = items.filter(item => !item.skipSwipe && votes.has(item.key));
@@ -2103,8 +2153,11 @@
         initializeSubFilters();
         catalogReady = true;
         loading.hidden = true;
-        undo.hidden = false;
-        render();
+        if (savedView.reviewing === true) openReview(savedView);
+        else {
+          undo.hidden = false;
+          render();
+        }
       } catch {
         loading.textContent = "평가 목록을 불러오지 못했어요.";
         retry.hidden = false;
